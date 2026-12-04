@@ -1,7 +1,7 @@
-# TEA Sync - Rebuild SBOMs for docker/chainguard apps
+# TEA Sync - Rebuild SBOMs for docker/docker_scan/chainguard apps
 #
 # Runs hourly to detect when upstream images change without a version bump.
-# Triggers the SBOM builder for all docker/chainguard apps. The builder
+# Triggers the SBOM builder for all docker/docker_scan/chainguard apps. The builder
 # itself skips the upload when the component already has an SBOM for the
 # current image digest.
 
@@ -15,7 +15,7 @@ env:
 
 jobs:
   detect:
-    name: Find docker/chainguard apps
+    name: Find docker/docker_scan/chainguard apps
     runs-on: ubuntu-latest
     outputs:
       apps: ${{ steps.find-apps.outputs.apps }}
@@ -44,7 +44,8 @@ jobs:
             app=$(basename "$(dirname "$config")")
             source_type=$(yq -r '.source.type // ""' "$config")
 
-            if [[ "$source_type" == "docker" || "$source_type" == "chainguard" ]]; then
+            if [[ "$source_type" == "docker" || "$source_type" == "docker_scan" \
+                  || "$source_type" == "chainguard" ]]; then
               echo "Found: $app ($source_type)"
               apps+=("$app")
             else

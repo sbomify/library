@@ -1,0 +1,35 @@
+# SBOM workflow for PostgreSQL 18
+#
+# Part of the Sentry self-hosted stack (see apps/sentry/README.md).
+# Triggers when the app config is updated.
+
+name: "SBOM: postgres-18"
+
+on:
+  # Merging a version bump (or a change to this workflow) uploads the new SBOM
+  push:
+    branches:
+      - master
+    paths:
+      - 'apps/postgres-18/config.yaml'
+      - '.github/workflows/sbom-postgres-18.yml'
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run in dry-run mode (no upload)'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/sbom-builder.yml
+    with:
+      app: postgres-18
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
+    permissions:
+      id-token: write
+      contents: read
+      attestations: write
+

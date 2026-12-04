@@ -7,6 +7,7 @@ A collection of Software Bill of Materials (SBOMs) for popular open-source proje
 This repository manages SBOM extraction from multiple sources:
 
 - **Docker OCI Attestations** - Extract SBOMs embedded in Docker images via BuildKit attestations
+- **Docker Image Scans** - Generate SBOMs from images that publish no attestation
 - **Chainguard Images** - Download signed SBOM attestations from Chainguard images via cosign
 - **GitHub Releases** - Download SBOMs published as release assets
 - **Lockfile Sources** - Download lockfiles for SBOM generation by sbomify
@@ -107,6 +108,31 @@ Each SBOM is discoverable via the [Transparency Exchange API (TEA)](https://tc54
 | [Telegraf](https://hub.docker.com/_/telegraf) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/library/telegraf` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-telegraf.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-telegraf.yml) |
 | [Apache ZooKeeper](https://hub.docker.com/_/zookeeper) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/library/zookeeper` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-zookeeper.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-zookeeper.yml) |
 
+### Sentry (self-hosted)
+
+[Sentry self-hosted](https://develop.sentry.dev/self-hosted/) pins every service it runs. Sentry's own services are
+components of the Sentry product; each third-party service is its own product, and the Sentry release links those
+releases with "Ships with" (Memcached uses the existing Memcached product). See [apps/sentry/README.md](apps/sentry/README.md).
+
+| Project | Source | TEI | Job |
+|---------|--------|-----|-----|
+| [Sentry](https://github.com/getsentry/sentry) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/getsentry/sentry` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-sentry.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-sentry.yml) |
+| [Sentry Snuba](https://github.com/getsentry/snuba) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/getsentry/snuba` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-sentry-snuba.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-sentry-snuba.yml) |
+| [Sentry Relay](https://github.com/getsentry/relay) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/getsentry/relay` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-sentry-relay.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-sentry-relay.yml) |
+| [Sentry Symbolicator](https://github.com/getsentry/symbolicator) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/getsentry/symbolicator` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-sentry-symbolicator.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-sentry-symbolicator.yml) |
+| [Sentry Taskbroker](https://github.com/getsentry/taskbroker) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/getsentry/taskbroker` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-sentry-taskbroker.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-sentry-taskbroker.yml) |
+| [Sentry Vroom](https://github.com/getsentry/vroom) | Lockfile | `urn:tei:purl:library.sbomify.com:pkg:github/getsentry/vroom` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-sentry-vroom.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-sentry-vroom.yml) |
+| [Sentry Uptime Checker](https://github.com/getsentry/uptime-checker) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/getsentry/uptime-checker` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-sentry-uptime-checker.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-sentry-uptime-checker.yml) |
+| [Sentry Launchpad](https://github.com/getsentry/launchpad) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/getsentry/launchpad` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-sentry-launchpad.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-sentry-launchpad.yml) |
+| [Apache Kafka (Confluent)](https://hub.docker.com/r/confluentinc/cp-kafka) | Docker Scan | `urn:tei:purl:library.sbomify.com:pkg:docker/confluentinc/cp-kafka` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-kafka-confluent.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-kafka-confluent.yml) |
+| [ClickHouse](https://hub.docker.com/r/clickhouse/clickhouse-server) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/clickhouse/clickhouse-server` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-clickhouse.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-clickhouse.yml) |
+| [PostgreSQL 18](https://hub.docker.com/_/postgres) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/library/postgres` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-postgres-18.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-postgres-18.yml) |
+| [PgBouncer](https://hub.docker.com/r/edoburu/pgbouncer) | Docker Scan | `urn:tei:purl:library.sbomify.com:pkg:docker/edoburu/pgbouncer` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-pgbouncer.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-pgbouncer.yml) |
+| [Valkey](https://hub.docker.com/r/valkey/valkey) | Docker Scan | `urn:tei:purl:library.sbomify.com:pkg:docker/valkey/valkey` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-valkey.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-valkey.yml) |
+| [SeaweedFS](https://hub.docker.com/r/chrislusf/seaweedfs) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/chrislusf/seaweedfs` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-seaweedfs.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-seaweedfs.yml) |
+| [Nginx](https://hub.docker.com/_/nginx) | Docker | `urn:tei:purl:library.sbomify.com:pkg:docker/library/nginx` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-nginx-official.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-nginx-official.yml) |
+| [Exim SMTP Relay (egos-tech)](https://gitlab.com/egos-tech/smtp) | Docker Scan | `urn:tei:purl:library.sbomify.com:pkg:docker/egos-tech/smtp` | [![SBOM](https://github.com/sbomify/library/actions/workflows/sbom-egos-smtp.yml/badge.svg)](https://github.com/sbomify/library/actions/workflows/sbom-egos-smtp.yml) |
+
 ### Security & SBOM Tools
 
 | Project | Source | TEI | Job |
@@ -156,7 +182,7 @@ Each SBOM is discoverable via the [Transparency Exchange API (TEA)](https://tc54
    ```yaml
    name: myapp
    version: "1.0.0"  # Must be valid semver
-   format: cyclonedx  # or spdx
+   format: cyclonedx
 
    source:
      type: docker  # or github_release, lockfile, chainguard
@@ -223,12 +249,15 @@ name: nginx
 # Required: Version (must be valid semver)
 version: "1.25.4"
 
-# Required: SBOM format
-format: cyclonedx  # cyclonedx | spdx
+# SBOM format published to sbomify (default and standard: cyclonedx)
+format: cyclonedx
+
+# Only when upstream publishes nothing but SPDX (image attestations): convert it
+converted_from: spdx
 
 # Required: Source configuration
 source:
-  type: docker  # docker | github_release | lockfile | chainguard
+  type: docker  # docker | docker_scan | github_release | lockfile | chainguard
 
   # ... source-specific options (see below)
 
@@ -250,7 +279,39 @@ source:
   image: "library/nginx"          # Image name (required)
   registry: "docker.io"           # Registry (default: docker.io)
   platform: "linux/amd64"         # Platform (default: linux/amd64)
+  tag: "1.25.4-alpine"            # Image tag, if it differs from version (default: version)
 ```
+
+#### Docker Image Scans
+
+For images that publish no SBOM attestation, the sbomify GitHub Action generates the SBOM from the image itself
+(pinned to its `linux/amd64` digest). A scan is a weaker claim than a build-time SBOM, so use `docker` whenever an
+attestation exists. Takes the same options as `docker`:
+
+```yaml
+source:
+  type: docker_scan
+  image: "confluentinc/cp-kafka"
+  registry: "docker.io"
+```
+
+#### SBOM Format
+
+The library publishes CycloneDX. Sources that generate an SBOM (`lockfile`, `docker_scan`) generate CycloneDX
+directly, and `github_release` apps use upstream's CycloneDX asset.
+
+Image attestations (`docker`, `chainguard`) are almost always SPDX only. `fetch-sbom.sh` then converts the SBOM with
+[`scripts/lib/spdx-to-cyclonedx.jq`](scripts/lib/spdx-to-cyclonedx.jq), but only for apps that set
+`converted_from: spdx`, so a conversion is always visible in the config. Every package, license, PURL, CPE, checksum
+and package-to-package dependency is kept. Files, file relationships, SPDX annotations and `packageVerificationCode`
+are dropped, and a concluded license that differs from the declared one becomes a property. The upstream document is
+kept as `sbom.spdx.json` in the run's artifacts.
+
+#### Pinned Apps
+
+`pinned_by: <product>` marks an app whose version is set by another product (e.g. `pinned_by: sentry`).
+`check-updates.sh` skips it, and CI never removes its older SBOMs or releases, since the other product's releases link
+them.
 
 #### Chainguard Images
 
@@ -264,7 +325,7 @@ source:
   platform: "linux/amd64"         # Platform (default: linux/amd64)
 ```
 
-Note: Chainguard images use SPDX format by default. Set `format: spdx` in your config.
+Note: Chainguard attestations are SPDX only. Keep `format: cyclonedx` and set `converted_from: spdx` (see below).
 
 #### GitHub Release
 

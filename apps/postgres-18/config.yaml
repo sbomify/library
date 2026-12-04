@@ -1,0 +1,32 @@
+# PostgreSQL 18 SBOM Configuration (Docker Official)
+#
+# Version pinned by Sentry self-hosted (getsentry/self-hosted docker-compose.yml / .env);
+# bump together with apps/sentry so the Sentry release's "Ships with" links stay accurate.
+#
+# apps/postgres tracks the newest PostgreSQL; this is the 18.x line Sentry ships, uploaded to
+# its own "PostgreSQL 18" component of the PostgreSQL product so the two don't replace each other.
+#
+# SBOM source: Docker OCI attestation
+# https://hub.docker.com/_/postgres
+
+name: postgres-18
+version: "18.6"
+pinned_by: sentry
+
+# Converted to CycloneDX: upstream's attestation is SPDX only. Every package, license, PURL,
+# CPE, checksum and package dependency is kept; files, file relationships and SPDX annotations
+# are dropped (see scripts/lib/spdx-to-cyclonedx.jq). The upstream SPDX is kept as a CI artifact.
+format: cyclonedx
+converted_from: spdx
+
+source:
+  type: docker
+  image: "library/postgres"
+  tag: "18.6-trixie"
+  registry: "docker.io"
+  platform: "linux/amd64"
+
+sbomify:
+  component_id: "AndppIASj8sg"
+  component_name: "PostgreSQL 18"
+  product_id: "cb4bTPDhndj1"

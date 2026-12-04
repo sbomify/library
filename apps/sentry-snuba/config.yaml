@@ -1,0 +1,28 @@
+# Snuba, Sentry's ClickHouse query/ingestion service SBOM Configuration
+#
+# Version pinned by Sentry self-hosted (getsentry/self-hosted docker-compose.yml / .env);
+# bump together with apps/sentry so the Sentry release's "Ships with" links stay accurate.
+#
+# SBOM source: Docker OCI attestation
+# https://github.com/getsentry/snuba/pkgs/container/snuba
+
+name: sentry-snuba
+version: "26.11.0"
+pinned_by: sentry
+
+# Converted to CycloneDX: upstream's attestation is SPDX only. Every package, license, PURL,
+# CPE, checksum and package dependency is kept; files, file relationships and SPDX annotations
+# are dropped (see scripts/lib/spdx-to-cyclonedx.jq). The upstream SPDX is kept as a CI artifact.
+format: cyclonedx
+converted_from: spdx
+
+source:
+  type: docker
+  image: "getsentry/snuba"
+  registry: "ghcr.io"
+  platform: "linux/amd64"
+
+sbomify:
+  component_id: "RhWZWr52qkVY"
+  component_name: "Sentry Snuba"
+  product_id: "AjrlB8a4vgHV"

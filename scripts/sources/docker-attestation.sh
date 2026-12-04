@@ -13,8 +13,10 @@ app="$1"
 version=$(get_latest_version "$app")
 registry=$(get_config "$app" ".source.registry" "docker.io")
 image=$(get_config "$app" ".source.image")
+# Image tag, when it differs from the version (e.g. "v1.2.3-p0" or "1.2_large_disk")
+tag=$(get_config "$app" ".source.tag" "$version")
 platform="linux/amd64"
-image_ref="${registry}/${image}:${version}"
+image_ref="${registry}/${image}:${tag}"
 
 log_info "Extracting SBOM: $image_ref"
 
@@ -50,13 +52,13 @@ sbom_digest=$(echo "$index" | jq -r --arg ref "$image_digest" '
 base_ref="${image_ref%:*}"
 att_manifest=$(crane manifest "${base_ref}@${sbom_digest}")
 
+# Prefer a CycloneDX attestation; most images only carry SPDX, which
+# fetch-sbom.sh converts for apps configured with `converted_from: spdx`
 sbom_layer=$(echo "$att_manifest" | jq -r '
-    .layers[] |
-    select(
-        (.annotations["in-toto.io/predicate-type"] |
-         (contains("spdx") or contains("cyclonedx"))) // false
-    ) | .digest
-' | head -1)
+    [.layers[] | {digest, type: (.annotations["in-toto.io/predicate-type"] // "")}]
+    | (map(select(.type | contains("cyclonedx"))) + map(select(.type | contains("spdx"))))
+    | .[0].digest // empty
+')
 
 [[ -z "$sbom_layer" || "$sbom_layer" == "null" ]] && die "No SBOM layer found"
 

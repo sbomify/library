@@ -37,6 +37,7 @@ Statuses:
 | `unverified` | Newer version found but no SBOM (missing attestation, release asset or lockfile) | Don't bump. Note it in the PR. If it stays unverified across runs, check whether upstream changed how it publishes |
 | `error` | Lookup failed (rate limit, network, unknown tag shape) | Re-run that app (`--app <name>`). Never treat an error as up to date |
 | `skipped` | `nginx` (Chainguard rolling `latest`) | Nothing to do. The `tea-sync` workflow picks up new digests |
+| `skipped` | `sentry`, `clickhouse`, … (`pinned by sentry`) | Not bumped from upstream. Bump the Sentry stack together, see `apps/sentry/README.md` |
 
 Exit codes: `0` all current, `1` updates or unverified, `2` errors.
 
