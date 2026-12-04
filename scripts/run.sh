@@ -249,6 +249,7 @@ process_app() {
         "COMPONENT_NAME=${component_name}"
         "COMPONENT_VERSION=${component_version}"
         "COMPONENT_PURL=${component_purl}"
+        "SBOM_FORMAT=$(get_sbom_format "$app")"
         "OUTPUT_FILE=${work_dir}/sbom-output.json"
         "AUGMENT=true"
         "ENRICH=true"

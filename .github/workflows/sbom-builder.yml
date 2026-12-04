@@ -70,6 +70,7 @@ jobs:
           echo "component_name=$(yq -r '.sbomify.component_name // ""' "$CONFIG")" >> $GITHUB_OUTPUT
           echo "source_type=$(yq -r '.source.type // ""' "$CONFIG")" >> $GITHUB_OUTPUT
           echo "pinned_by=$(yq -r '.pinned_by // ""' "$CONFIG")" >> $GITHUB_OUTPUT
+          echo "format=$(yq -r '.format // "cyclonedx"' "$CONFIG")" >> $GITHUB_OUTPUT
           echo "clone=$(yq -r '.source.clone // "false"' "$CONFIG")" >> $GITHUB_OUTPUT
           LOCKFILE_PATH=$(yq -r '.source.lockfile // ""' "$CONFIG")
           if [[ -n "$LOCKFILE_PATH" ]]; then
@@ -179,12 +180,16 @@ jobs:
             echo "image_ref=$(cat image-ref.txt)" >> "$GITHUB_OUTPUT"
           fi
 
+      # sbom.spdx.json is the upstream document when fetch-sbom.sh converted it
       - name: Upload input artifact
         if: always() && hashFiles('sbom.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: sbom-${{ inputs.app }}-${{ steps.digest.outputs.image_digest_safe || steps.config.outputs.version }}
-          path: sbom.json
+          path: |
+            sbom.json
+            sbom.spdx.json
+          if-no-files-found: warn
 
       - name: Upload lockfile artifact
         if: always() && steps.config.outputs.source_type == 'lockfile'
@@ -222,6 +227,7 @@ jobs:
           COMPONENT_NAME: ${{ steps.config.outputs.component_name }}
           COMPONENT_VERSION: ${{ steps.digest.outputs.image_digest }}
           DOCKER_IMAGE: ${{ steps.digest.outputs.image_ref }}
+          SBOM_FORMAT: ${{ steps.config.outputs.format }}
           OUTPUT_FILE: sbom-output.json
           AUGMENT: true
           ENRICH: true
@@ -237,6 +243,7 @@ jobs:
           COMPONENT_NAME: ${{ steps.config.outputs.component_name }}
           COMPONENT_VERSION: ${{ steps.config.outputs.version }}
           LOCK_FILE: ${{ steps.config.outputs.lockfile_path }}
+          SBOM_FORMAT: ${{ steps.config.outputs.format }}
           OUTPUT_FILE: sbom-output.json
           AUGMENT: true
           ENRICH: true

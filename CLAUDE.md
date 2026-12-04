@@ -70,6 +70,8 @@ yamllint .
 - **Versions:** Strict semver required in config.yaml — no "latest" tags (image sources excepted for untagged images).
 - **Pinned apps:** `pinned_by: <product>` (e.g. the Sentry stack, see `apps/sentry/README.md`) means another product
   sets the version. `check-updates.sh` skips them and CI keeps their old SBOMs/releases; bump them with that product.
+- **SBOM format:** CycloneDX everywhere. Generate it directly where a source allows; convert from SPDX (with
+  `converted_from: spdx` and a comment on what is lost) only when upstream publishes nothing else.
 - **App naming:** lowercase with hyphens (e.g., `osv-scanner`, `dependency-track-frontend`).
 
 ## Environment Variables

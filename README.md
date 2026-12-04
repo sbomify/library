@@ -182,7 +182,7 @@ releases with "Ships with" (Memcached uses the existing Memcached product). See 
    ```yaml
    name: myapp
    version: "1.0.0"  # Must be valid semver
-   format: cyclonedx  # or spdx
+   format: cyclonedx
 
    source:
      type: docker  # or github_release, lockfile, chainguard
@@ -249,8 +249,11 @@ name: nginx
 # Required: Version (must be valid semver)
 version: "1.25.4"
 
-# Required: SBOM format
-format: cyclonedx  # cyclonedx | spdx
+# SBOM format published to sbomify (default and standard: cyclonedx)
+format: cyclonedx
+
+# Only when upstream publishes nothing but SPDX (image attestations): convert it
+converted_from: spdx
 
 # Required: Source configuration
 source:
@@ -292,6 +295,18 @@ source:
   registry: "docker.io"
 ```
 
+#### SBOM Format
+
+The library publishes CycloneDX. Sources that generate an SBOM (`lockfile`, `docker_scan`) generate CycloneDX
+directly, and `github_release` apps use upstream's CycloneDX asset.
+
+Image attestations (`docker`, `chainguard`) are almost always SPDX only. `fetch-sbom.sh` then converts the SBOM with
+[`scripts/lib/spdx-to-cyclonedx.jq`](scripts/lib/spdx-to-cyclonedx.jq), but only for apps that set
+`converted_from: spdx`, so a conversion is always visible in the config. Every package, license, PURL, CPE, checksum
+and package-to-package dependency is kept. Files, file relationships, SPDX annotations and `packageVerificationCode`
+are dropped, and a concluded license that differs from the declared one becomes a property. The upstream document is
+kept as `sbom.spdx.json` in the run's artifacts.
+
 #### Pinned Apps
 
 `pinned_by: <product>` marks an app whose version is set by another product (e.g. `pinned_by: sentry`).
@@ -310,7 +325,7 @@ source:
   platform: "linux/amd64"         # Platform (default: linux/amd64)
 ```
 
-Note: Chainguard images use SPDX format by default. Set `format: spdx` in your config.
+Note: Chainguard attestations are SPDX only. Keep `format: cyclonedx` and set `converted_from: spdx` (see below).
 
 #### GitHub Release
 

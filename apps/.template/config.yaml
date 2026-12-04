@@ -14,8 +14,12 @@
 # App name (should match folder name)
 name: example-app
 
-# SBOM format: cyclonedx or spdx
+# SBOM format published to sbomify. The library standard is cyclonedx.
 format: cyclonedx
+
+# If upstream only publishes SPDX (e.g. Docker/Chainguard attestations), convert it,
+# and note in a comment that the SBOM was converted and what that loses:
+# converted_from: spdx
 
 # Source configuration
 source:

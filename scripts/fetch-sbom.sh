@@ -42,6 +42,11 @@ main() {
 
     "$handler" "$app"
 
+    # Image attestations are usually SPDX only
+    if [[ -f sbom.json ]]; then
+        normalize_sbom_format "$app" sbom.json
+    fi
+
     # Log appropriate output based on source type
     case "$source_type" in
         lockfile)
