@@ -288,7 +288,7 @@ process_app() {
     # or a bundle product share, so the second one would never be uploaded.
     if ! is_dry_run; then
         local rc=0
-        sbomify_version_exists "$component_id" "$component_version" || rc=$?
+        sbomify_version_exists "$component_id" "$component_version" "$(get_sbom_format "$app")" || rc=$?
         case "$rc" in
             0) log_info "Version ${component_version} already exists on sbomify, skipping upload"
                should_upload=false ;;
@@ -345,7 +345,7 @@ process_app() {
         && [[ -z "$(get_config "$app" ".pinned_by" "")" ]]; then
         if [[ "$should_upload" == true ]]; then
             log_info "Cleaning up old SBOMs..."
-            sbomify_cleanup_old_sboms "$component_id" "$image_digest"
+            sbomify_cleanup_old_sboms "$component_id" "$image_digest" "$(get_sbom_format "$app")"
 
             local product_id_cleanup
             product_id_cleanup=$(get_config "$app" ".sbomify.product_id" "")

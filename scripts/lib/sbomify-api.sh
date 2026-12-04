@@ -61,12 +61,14 @@ sbomify_token() {
 }
 
 # Check if a component already has an SBOM with this version (the image
-# digest for docker/chainguard, the config version otherwise).
-# Usage: sbomify_version_exists <component_id> <version>
+# digest for docker/chainguard, the config version otherwise) in this format.
+# An SBOM of the same version in another format doesn't count, so switching
+# an app's format re-uploads it.
+# Usage: sbomify_version_exists <component_id> <version> [format]
 # Returns: 0 if exists, 1 if not, 2 if sbomify could not be queried
 # (auth or network failure must not be mistaken for "new version").
 sbomify_version_exists() {
-    local component_id="$1" version="$2"
+    local component_id="$1" version="$2" format="${3:-}"
 
     local token sboms
     token=$(sbomify_token "$component_id") || return 2
@@ -75,20 +77,22 @@ sbomify_version_exists() {
         log_error "Could not list SBOMs for component ${component_id}"
         return 2
     }
-    jq -e --arg v "$version" 'any(.items[]?; .sbom.version == $v)' <<< "$sboms" > /dev/null 2>&1
+    jq -e --arg v "$version" --arg f "$format" \
+        'any(.items[]?; .sbom.version == $v and ($f == "" or .sbom.format == $f))' <<< "$sboms" > /dev/null 2>&1
 }
 
-# Remove old SBOMs for a component (keep only current digest)
-# Usage: sbomify_cleanup_old_sboms <component_id> <current_digest>
+# Remove old SBOMs for a component (keep only the current digest, and only
+# in the current format when one is given)
+# Usage: sbomify_cleanup_old_sboms <component_id> <current_digest> [format]
 sbomify_cleanup_old_sboms() {
-    local component_id="$1" current_digest="$2"
+    local component_id="$1" current_digest="$2" format="${3:-}"
 
     local token sboms old_ids
     token=$(sbomify_token "$component_id") || return 1
     sboms=$(curl -fsSL -H "Authorization: Bearer ${token}" \
         "${SBOMIFY_API}/api/v1/components/${component_id}/sboms")
-    old_ids=$(echo "$sboms" | jq -r --arg d "$current_digest" \
-        '.items[] | select(.sbom.version != $d) | .sbom.id')
+    old_ids=$(echo "$sboms" | jq -r --arg d "$current_digest" --arg f "$format" \
+        '.items[] | select(.sbom.version != $d or ($f != "" and .sbom.format != $f)) | .sbom.id')
 
     for sbom_id in $old_ids; do
         log_info "Removing old SBOM ${sbom_id} from component ${component_id}"

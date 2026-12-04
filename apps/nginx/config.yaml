@@ -10,8 +10,11 @@
 name: nginx
 version: "latest"
 
-# Chainguard publishes SPDX SBOMs
-format: spdx
+# Converted to CycloneDX: Chainguard attests SPDX only. Every package, license, PURL, CPE,
+# checksum and package dependency is kept; files, file relationships and SPDX annotations
+# are dropped (see scripts/lib/spdx-to-cyclonedx.jq). The upstream SPDX is kept as a CI artifact.
+format: cyclonedx
+converted_from: spdx
 
 source:
   type: chainguard

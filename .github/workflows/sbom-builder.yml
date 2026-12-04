@@ -271,7 +271,8 @@ jobs:
           rc=0
           sbomify_version_exists \
             "${{ steps.config.outputs.component_id }}" \
-            "${{ steps.digest.outputs.image_digest || steps.config.outputs.version }}" || rc=$?
+            "${{ steps.digest.outputs.image_digest || steps.config.outputs.version }}" \
+            "${{ steps.config.outputs.format }}" || rc=$?
           case "$rc" in
             0) echo "Version already exists, skipping upload"
                echo "should_upload=false" >> "$GITHUB_OUTPUT" ;;
@@ -328,7 +329,8 @@ jobs:
           source scripts/lib/sbomify-api.sh
           sbomify_cleanup_old_sboms \
             "${{ steps.config.outputs.component_id }}" \
-            "${{ steps.digest.outputs.image_digest }}"
+            "${{ steps.digest.outputs.image_digest }}" \
+            "${{ steps.config.outputs.format }}"
           if [[ -n "${{ steps.config.outputs.product_id }}" ]]; then
             sbomify_cleanup_versioned_releases \
               "${{ steps.config.outputs.product_id }}" \

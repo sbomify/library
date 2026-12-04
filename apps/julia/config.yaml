@@ -1,6 +1,12 @@
 name: julia
 version: "1.13.4"
-format: spdx
+
+# Converted to CycloneDX: upstream's attestation is SPDX only. Every package, license, PURL,
+# CPE, checksum and package dependency is kept; files, file relationships and SPDX annotations
+# are dropped (see scripts/lib/spdx-to-cyclonedx.jq). The upstream SPDX is kept as a CI artifact.
+format: cyclonedx
+converted_from: spdx
+
 source:
   type: docker
   image: "library/julia"
