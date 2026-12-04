@@ -11,6 +11,8 @@
 # Relationships:   DEPENDS_ON, DEPENDENCY_OF and package-to-package CONTAINS
 #                  become "dependencies"; GENERATED_FROM (binary built from a
 #                  source package) is kept as a property
+# Non-IRI URLs:    scp-style git remotes become ssh:// URLs; other values that
+#                  aren't URLs (e.g. "owner/repo") are kept as properties
 # Dropped:         files and every relationship involving a file ("OTHER"
 #                  evident-by, package CONTAINS file), SPDX annotations,
 #                  packageVerificationCode, and the concluded license when a
@@ -29,8 +31,17 @@ def entity:
   | sub("^(Organization|Person|Tool):\\s*"; "")
   | if test("<[^>]*>\\s*$") then
       {name: (sub("\\s*<[^>]*>\\s*$"; "")), email: (capture("<(?<e>[^>]*)>\\s*$").e)}
-      | if .email == "" then del(.email) else . end
+      # Upstream sometimes puts a URL in the email slot; CycloneDX requires an email
+      | if (.email | test("^[^@\\s]+@[^@\\s]+$")) then . else del(.email) end
     else {name: .} end;
+
+# CycloneDX URLs must be IRIs. Rewrite scp-style git remotes (git@host:path);
+# anything else that isn't one (e.g. a bare "owner/repo") yields nothing.
+def iri:
+  if test("^[^@:/\\s]+@[^:/\\s]+:[^\\s]+$") then
+    capture("^(?<u>[^@]+)@(?<h>[^:]+):(?<p>.*)$") | "ssh://\(.u)@\(.h)/\(.p)"
+  elif test("^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]*$") then .
+  else empty end;
 
 # CycloneDX organizationalEntity: an email goes in a contact
 def org_entity: entity | if .email then {name, contact: [{name, email}]} else . end;
@@ -75,8 +86,9 @@ def component($generated_from):
       hashes: ([$p.checksums[]? | {alg: (.algorithm | hash_alg), content: .checksumValue}
                 | select(.alg != null)] | if length == 0 then null else . end),
       externalReferences: ([
-        (if ($p.homepage | present) then {type: "website", url: $p.homepage} else empty end),
-        (if ($p.downloadLocation | present) then {type: "distribution", url: $p.downloadLocation}
+        (if ($p.homepage | present) then ($p.homepage | iri | {type: "website", url: .})
+         else empty end),
+        (if ($p.downloadLocation | present) then ($p.downloadLocation | iri | {type: "distribution", url: .})
          else empty end)
       ] | if length == 0 then null else . end),
       properties: ([
@@ -84,6 +96,10 @@ def component($generated_from):
         ($cpes[1:][] | {name: "sbomify:spdx:cpe", value: .}),
         (if ($p.sourceInfo | present) then {name: "sbomify:spdx:sourceInfo", value: $p.sourceInfo}
          else empty end),
+        (if ($p.downloadLocation | present) and ([$p.downloadLocation | iri] | length == 0)
+         then {name: "sbomify:spdx:downloadLocation", value: $p.downloadLocation} else empty end),
+        (if ($p.homepage | present) and ([$p.homepage | iri] | length == 0)
+         then {name: "sbomify:spdx:homepage", value: $p.homepage} else empty end),
         (if ($p.licenseDeclared | present) and ($p.licenseConcluded | present)
             and $p.licenseConcluded != $p.licenseDeclared
          then {name: "sbomify:spdx:licenseConcluded", value: $p.licenseConcluded} else empty end),
