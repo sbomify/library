@@ -32,6 +32,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # sbomify-action keeps intermediate step_*.json files in the workspace and
+      # reads back any it finds, so a stray one would replace the SBOM being built
+      - name: Check for stray sbomify-action step files
+        run: |
+          if compgen -G 'step_*.json' > /dev/null; then
+            echo "::error::step_*.json in the workspace would be read by sbomify-action: $(ls step_*.json)"
+            exit 1
+          fi
+
       - name: Cache yq
         id: tool-cache
         uses: actions/cache@v4
