@@ -144,6 +144,11 @@ validate_semver() {
     return 0
 }
 
+# True for sources versioned by image tag and pinned by image digest
+is_image_source() {
+    [[ "$1" == "docker" || "$1" == "docker_scan" || "$1" == "chainguard" ]]
+}
+
 # Read the version from an app's config.yaml
 get_latest_version() {
     local app="$1"
@@ -169,7 +174,7 @@ get_latest_version() {
     # Validate semver format (skip for chainguard rolling tags like "latest")
     local source_type
     source_type="$(yq -r '.source.type // ""' "$config_file")"
-    if [[ "$source_type" == "chainguard" || "$source_type" == "docker" ]]; then
+    if is_image_source "$source_type"; then
         log_debug "Skipping semver validation for $source_type source (version: $version)"
     elif ! validate_semver "$version"; then
         die "Invalid version '$version' in $config_file. Must be valid semver (e.g., 1.2.3, 1.2.3-rc1, 1.2.3+build)"

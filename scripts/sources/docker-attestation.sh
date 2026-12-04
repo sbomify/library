@@ -13,8 +13,10 @@ app="$1"
 version=$(get_latest_version "$app")
 registry=$(get_config "$app" ".source.registry" "docker.io")
 image=$(get_config "$app" ".source.image")
+# Image tag, when it differs from the version (e.g. "v1.2.3-p0" or "1.2_large_disk")
+tag=$(get_config "$app" ".source.tag" "$version")
 platform="linux/amd64"
-image_ref="${registry}/${image}:${version}"
+image_ref="${registry}/${image}:${tag}"
 
 log_info "Extracting SBOM: $image_ref"
 

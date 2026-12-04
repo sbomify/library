@@ -33,6 +33,7 @@ main() {
         # Try alternate names
         case "$source_type" in
             docker) handler="${SOURCES_DIR}/docker-attestation.sh" ;;
+            docker_scan) handler="${SOURCES_DIR}/docker-scan.sh" ;;
             github_release) handler="${SOURCES_DIR}/github-release.sh" ;;
             lockfile) handler="${SOURCES_DIR}/lockfile-generator.sh" ;;
             *) die "Unknown source type: $source_type" ;;
@@ -54,6 +55,9 @@ main() {
                 lockfile=$(basename "$lockfile_path")
                 log_info "Done: $lockfile"
             fi
+            ;;
+        docker_scan)
+            log_info "Done: $(<image-ref.txt)"
             ;;
         *)
             log_info "Done: sbom.json"

@@ -1,0 +1,26 @@
+# PgBouncer SBOM Configuration
+#
+# Version pinned by Sentry self-hosted (getsentry/self-hosted docker-compose.yml / .env);
+# bump together with apps/sentry so the Sentry release's "Ships with" links stay accurate.
+#
+# The image attests provenance only, no SBOM.
+# SBOM source: generated from the Docker image (docker_scan)
+# https://hub.docker.com/r/edoburu/pgbouncer
+
+name: pgbouncer
+version: "1.26.1-p0"
+pinned_by: sentry
+
+format: cyclonedx
+
+source:
+  type: docker_scan
+  image: "edoburu/pgbouncer"
+  tag: "v1.26.1-p0"
+  registry: "docker.io"
+  platform: "linux/amd64"
+
+sbomify:
+  component_id: "wyrIEsSfcinu"
+  component_name: "PgBouncer"
+  product_id: "YYChTRaO2vaV"

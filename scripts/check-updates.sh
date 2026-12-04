@@ -52,7 +52,7 @@ Usage: $(basename "$0") [options]
 Check for upstream version updates across all tracked apps.
 
 Options:
-  --type TYPE      Only check apps of this source type (docker, github_release, lockfile)
+  --type TYPE      Only check apps of this source type (docker, docker_scan, github_release, lockfile)
   --app APP[,APP]  Only check specific apps (comma-separated)
   --update         Auto-update config.yaml files with new versions
   --verify         Confirm the new version actually publishes an SBOM
@@ -464,10 +464,23 @@ verify_lockfile_sbom() {
     gh api "repos/${repo}/contents/${lockfile}?ref=${tag}" --silent 2>/dev/null
 }
 
+# Check that a docker tag exists (docker_scan generates the SBOM from the image).
+verify_docker_tag() {
+    local app="$1" version="$2"
+    local registry image out
+    registry=$(get_config "$app" ".source.registry" "docker.io")
+    image=$(get_config "$app" ".source.image")
+    out=$(crane digest "$(lookup_repo "$registry" "$image"):${version}" 2>&1) && return 0
+    [[ "$out" == *MANIFEST_UNKNOWN* ]] && return 1
+    log_warn "Could not verify $app $version: $out"
+    return 2
+}
+
 verify_sbom_available() {
     local app="$1" source_type="$2" version="$3"
     case "$source_type" in
         docker)         verify_docker_sbom "$app" "$version" ;;
+        docker_scan)    verify_docker_tag "$app" "$version" ;;
         github_release) verify_github_release_sbom "$app" "$version" ;;
         lockfile)       verify_lockfile_sbom "$app" "$version" ;;
         *)              return 1 ;;
@@ -507,8 +520,17 @@ check_single_app() {
     source_type=$(get_source_type "$app")
     current=$(yq -r '.version' "${APPS_DIR}/${app}/config.yaml")
 
+    # Versions pinned by another product (e.g. the Sentry self-hosted stack)
+    # move with that product, not with upstream
+    local pinned_by
+    pinned_by=$(get_config "$app" ".pinned_by" "")
+    if [[ -n "$pinned_by" ]]; then
+        echo "skipped|${app}|${current}||pinned by ${pinned_by}" > "${result_dir}/${app}"
+        return
+    fi
+
     case "$source_type" in
-        docker)
+        docker|docker_scan)
             latest=$(get_latest_docker_version "$app")
             ;;
         github_release|lockfile)
@@ -710,7 +732,7 @@ main() {
     require_cmd "jq" "Install with: brew install jq"
 
     # Check for source-type-specific tools
-    if [[ -z "$FILTER_TYPE" || "$FILTER_TYPE" == "docker" ]]; then
+    if [[ -z "$FILTER_TYPE" || "$FILTER_TYPE" == "docker" || "$FILTER_TYPE" == "docker_scan" ]]; then
         require_cmd "crane" "Install with: ./scripts/install-tools.sh"
     fi
 

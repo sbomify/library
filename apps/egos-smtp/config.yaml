@@ -1,0 +1,25 @@
+# Exim SMTP relay (egos-tech) SBOM Configuration
+#
+# Version pinned by Sentry self-hosted (getsentry/self-hosted docker-compose.yml / .env);
+# bump together with apps/sentry so the Sentry release's "Ships with" links stay accurate.
+#
+# Sentry uses the untagged image, so this tracks "latest" by digest; no product release is
+# tagged, and the Sentry release links the product's "latest" release. The image publishes no SBOM attestation.
+# SBOM source: generated from the Docker image (docker_scan)
+# https://gitlab.com/egos-tech/smtp
+
+name: egos-smtp
+version: "latest"
+pinned_by: sentry
+
+format: cyclonedx
+
+source:
+  type: docker_scan
+  image: "egos-tech/smtp"
+  registry: "registry.gitlab.com"
+  platform: "linux/amd64"
+
+sbomify:
+  component_id: "FcKgRLgdz7bH"
+  component_name: "Exim SMTP Relay (egos-tech)"

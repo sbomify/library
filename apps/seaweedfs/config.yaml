@@ -1,0 +1,25 @@
+# SeaweedFS object store SBOM Configuration
+#
+# Version pinned by Sentry self-hosted (getsentry/self-hosted docker-compose.yml / .env);
+# bump together with apps/sentry so the Sentry release's "Ships with" links stay accurate.
+#
+# SBOM source: Docker OCI attestation
+# https://hub.docker.com/r/chrislusf/seaweedfs
+
+name: seaweedfs
+version: "4.51"
+pinned_by: sentry
+
+format: spdx
+
+source:
+  type: docker
+  image: "chrislusf/seaweedfs"
+  tag: "4.51_large_disk"
+  registry: "docker.io"
+  platform: "linux/amd64"
+
+sbomify:
+  component_id: "JXZ8sEJ1rEzR"
+  component_name: "SeaweedFS"
+  product_id: "HXT10fx0dnuE"

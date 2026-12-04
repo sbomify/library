@@ -1,0 +1,24 @@
+# Uptime checker for Sentry uptime monitoring SBOM Configuration
+#
+# Version pinned by Sentry self-hosted (getsentry/self-hosted docker-compose.yml / .env);
+# bump together with apps/sentry so the Sentry release's "Ships with" links stay accurate.
+#
+# SBOM source: Docker OCI attestation
+# https://github.com/getsentry/uptime-checker/pkgs/container/uptime-checker
+
+name: sentry-uptime-checker
+version: "26.11.0"
+pinned_by: sentry
+
+format: spdx
+
+source:
+  type: docker
+  image: "getsentry/uptime-checker"
+  registry: "ghcr.io"
+  platform: "linux/amd64"
+
+sbomify:
+  component_id: "qQoVwWPeOd44"
+  component_name: "Sentry Uptime Checker"
+  product_id: "AjrlB8a4vgHV"

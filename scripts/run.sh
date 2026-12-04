@@ -51,7 +51,7 @@ Arguments:
 
 Options:
   --all               Process all apps
-  --type TYPE         Only process apps of this source type (docker, chainguard, github_release, lockfile)
+  --type TYPE         Only process apps of this source type (docker, docker_scan, chainguard, github_release, lockfile)
   --app APP[,APP]     Process specific apps (comma-separated)
   --parallel N        Max parallel jobs (default: ${MAX_PARALLEL})
   -n, --dry-run       Skip upload step
@@ -139,7 +139,7 @@ build_purl() {
     version=$(get_latest_version "$app")
 
     case "$source_type" in
-        docker)
+        docker|docker_scan)
             image=$(get_config "$app" ".source.image")
             echo "pkg:docker/${image}@${version}"
             ;;
@@ -167,7 +167,7 @@ build_purl_base() {
     source_type=$(get_source_type "$app")
 
     case "$source_type" in
-        docker)
+        docker|docker_scan)
             image=$(get_config "$app" ".source.image")
             echo "pkg:docker/${image}"
             ;;
@@ -216,12 +216,12 @@ process_app() {
     )
 
     # -------------------------------------------------------------------------
-    # Step 2: Read image digest (docker/chainguard only)
+    # Step 2: Read image digest (docker/docker_scan/chainguard only)
     # -------------------------------------------------------------------------
     local image_digest="" component_purl component_version
     component_version="$version"
 
-    if [[ "$source_type" == "docker" || "$source_type" == "chainguard" ]]; then
+    if is_image_source "$source_type"; then
         if [[ ! -f "${work_dir}/image-digest.txt" ]]; then
             log_error "image-digest.txt not found for $app"
             return 1
@@ -266,6 +266,8 @@ process_app() {
         else
             sbomify_env+=("LOCK_FILE=${work_dir}/$(basename "$lockfile_path")")
         fi
+    elif [[ "$source_type" == "docker_scan" ]]; then
+        sbomify_env+=("DOCKER_IMAGE=$(<"${work_dir}/image-ref.txt")")
     else
         sbomify_env+=("SBOM_FILE=${work_dir}/sbom.json")
     fi
@@ -332,9 +334,12 @@ process_app() {
     fi
 
     # -------------------------------------------------------------------------
-    # Step 6: Cleanup (docker/chainguard only)
+    # Step 6: Cleanup (docker/docker_scan/chainguard only)
     # -------------------------------------------------------------------------
-    if ! is_dry_run && [[ "$source_type" == "docker" || "$source_type" == "chainguard" ]]; then
+    # Skipped for pinned apps: another product's releases link their versioned
+    # releases ("Ships with"), so older SBOMs and releases must stay.
+    if ! is_dry_run && is_image_source "$source_type" \
+        && [[ -z "$(get_config "$app" ".pinned_by" "")" ]]; then
         if [[ "$should_upload" == true ]]; then
             log_info "Cleaning up old SBOMs..."
             sbomify_cleanup_old_sboms "$component_id" "$image_digest"
@@ -371,7 +376,7 @@ check_tools() {
         local src_type
         src_type=$(get_source_type "$app")
         case "$src_type" in
-            docker) needs_crane=true ;;
+            docker|docker_scan) needs_crane=true ;;
             chainguard) needs_cosign=true ;;
         esac
     done
