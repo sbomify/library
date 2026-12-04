@@ -271,7 +271,9 @@ process_app() {
     fi
 
     log_info "Building augmented SBOM..."
-    env "${sbomify_env[@]}" uvx --from sbomify-action sbomify-action
+    # Run in the work dir: sbomify-action keeps its intermediate step_*.json files in the
+    # current directory and reads back any it finds there
+    (cd "$work_dir" && env "${sbomify_env[@]}" uvx --from sbomify-action sbomify-action)
 
     # -------------------------------------------------------------------------
     # Step 4: Dedup check
@@ -325,7 +327,7 @@ process_app() {
             upload_env+=("PRODUCT_RELEASE=${product_release}")
         fi
 
-        env "${upload_env[@]}" uvx --from sbomify-action sbomify-action
+        (cd "$work_dir" && env "${upload_env[@]}" uvx --from sbomify-action sbomify-action)
         log_info "Upload complete for $app"
     else
         log_info "Skipping upload for $app (already exists)"
