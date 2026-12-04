@@ -1,0 +1,29 @@
+# Nginx (Docker Official Image) SBOM Configuration
+#
+# Version pinned by Sentry self-hosted (getsentry/self-hosted docker-compose.yml / .env);
+# bump together with apps/sentry so the Sentry release's "Ships with" links stay accurate.
+#
+# SBOM source: Docker OCI attestation
+# https://hub.docker.com/_/nginx
+
+name: nginx-official
+version: "1.31.8"
+pinned_by: sentry
+
+# Converted to CycloneDX: upstream's attestation is SPDX only. Every package, license, PURL,
+# CPE, checksum and package dependency is kept; files, file relationships and SPDX annotations
+# are dropped (see scripts/lib/spdx-to-cyclonedx.jq). The upstream SPDX is kept as a CI artifact.
+format: cyclonedx
+converted_from: spdx
+
+source:
+  type: docker
+  image: "library/nginx"
+  tag: "1.31.8-alpine"
+  registry: "docker.io"
+  platform: "linux/amd64"
+
+sbomify:
+  component_id: "PQbuleGXtDUx"
+  component_name: "Nginx"
+  product_id: "H270abmx5jPl"

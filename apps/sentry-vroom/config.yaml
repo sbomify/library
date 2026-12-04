@@ -1,0 +1,25 @@
+# Vroom, Sentry's profiling service SBOM Configuration
+#
+# Version pinned by Sentry self-hosted (getsentry/self-hosted docker-compose.yml / .env);
+# bump together with apps/sentry so the Sentry release's "Ships with" links stay accurate.
+#
+# The vroom image publishes no SBOM attestation, so the SBOM is generated from go.sum.
+# SBOM source: lockfile (go.sum)
+# https://github.com/getsentry/vroom
+
+name: sentry-vroom
+version: "26.11.0"
+pinned_by: sentry
+
+format: cyclonedx
+
+source:
+  type: lockfile
+  repo: "getsentry/vroom"
+  lockfile: "go.sum"
+  tag_prefix: ""
+
+sbomify:
+  component_id: "wmeUPl50bsqL"
+  component_name: "Sentry Vroom"
+  product_id: "AjrlB8a4vgHV"

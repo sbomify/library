@@ -144,6 +144,11 @@ validate_semver() {
     return 0
 }
 
+# True for sources versioned by image tag and pinned by image digest
+is_image_source() {
+    [[ "$1" == "docker" || "$1" == "docker_scan" || "$1" == "chainguard" ]]
+}
+
 # Read the version from an app's config.yaml
 get_latest_version() {
     local app="$1"
@@ -169,7 +174,7 @@ get_latest_version() {
     # Validate semver format (skip for chainguard rolling tags like "latest")
     local source_type
     source_type="$(yq -r '.source.type // ""' "$config_file")"
-    if [[ "$source_type" == "chainguard" || "$source_type" == "docker" ]]; then
+    if is_image_source "$source_type"; then
         log_debug "Skipping semver validation for $source_type source (version: $version)"
     elif ! validate_semver "$version"; then
         die "Invalid version '$version' in $config_file. Must be valid semver (e.g., 1.2.3, 1.2.3-rc1, 1.2.3+build)"
@@ -226,6 +231,37 @@ get_source_type() {
 get_sbom_format() {
     local app="$1"
     get_config "$app" ".format" "cyclonedx"
+}
+
+# Bring a fetched SBOM to the app's configured format. Only SPDX to CycloneDX
+# is supported, and only for apps that opt in with `converted_from: spdx`,
+# because the conversion drops data (see scripts/lib/spdx-to-cyclonedx.jq).
+# The upstream document is kept next to it as <name>.spdx.json.
+# Usage: normalize_sbom_format <app> <sbom_file>
+normalize_sbom_format() {
+    local app="$1" file="$2"
+    local want have
+    want=$(get_sbom_format "$app")
+    have=$(jq -r 'if .bomFormat == "CycloneDX" then "cyclonedx"
+                  elif .spdxVersion then "spdx" else "unknown" end' "$file")
+
+    [[ "$have" == "$want" ]] && return 0
+
+    if [[ "${have}:${want}" != "spdx:cyclonedx" ]]; then
+        die "$app: upstream SBOM is $have, but config.yaml asks for $want"
+    fi
+    if [[ "$(get_config "$app" ".converted_from" "")" != "spdx" ]]; then
+        die "$app: upstream only publishes SPDX. Set 'converted_from: spdx' in config.yaml to convert it" \
+            "to CycloneDX, and note what the conversion loses"
+    fi
+
+    local original="${file%.json}.spdx.json"
+    mv "$file" "$original"
+    jq -f "${SCRIPTS_DIR}/lib/spdx-to-cyclonedx.jq" "$original" > "$file"
+    jq -e '.bomFormat == "CycloneDX"' "$file" > /dev/null 2>&1 \
+        || die "$app: converting $(basename "$original") to CycloneDX produced no document"
+    log_info "Converted $(jq -r '.spdxVersion' "$original") to CycloneDX $(jq -r '.specVersion' "$file")" \
+        "($(jq '.components | length' "$file") components, upstream kept as $(basename "$original"))"
 }
 
 # Get the sbomify component ID for an app

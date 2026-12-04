@@ -10,8 +10,9 @@ sbomify SBOM Library — automates Software Bill of Materials (SBOM) extraction 
 
 **Config-driven, per-app model:** Each app in `apps/<name>/config.yaml` declares how to fetch its SBOM. A central reusable workflow (`sbom-builder.yml`) reads the config and dispatches to the appropriate source handler.
 
-**Four SBOM source types** (each in `scripts/sources/`):
+**Five SBOM source types** (each in `scripts/sources/`):
 - `docker` — extract from Docker OCI attestations via `crane`
+- `docker_scan` — pin an image by digest; sbomify-action generates the SBOM from it (only for images with no attestation)
 - `chainguard` — download signed attestations via `cosign`
 - `github_release` — download SBOM asset from a GitHub release
 - `lockfile` — download a lockfile (or clone repo) for SBOM generation
@@ -66,7 +67,11 @@ yamllint .
 
 - **Bash:** `set -euo pipefail`, shellcheck-clean, proper quoting. Variables: `UPPER_CASE` for exports, `lower_case` for locals. Functions: `verb_noun` naming.
 - **YAML:** 2-space indent, 120-char line limit (`.yamllint.yml`).
-- **Versions:** Strict semver required in config.yaml — no "latest" tags.
+- **Versions:** Strict semver required in config.yaml — no "latest" tags (image sources excepted for untagged images).
+- **Pinned apps:** `pinned_by: <product>` (e.g. the Sentry stack, see `apps/sentry/README.md`) means another product
+  sets the version. `check-updates.sh` skips them and CI keeps their old SBOMs/releases; bump them with that product.
+- **SBOM format:** CycloneDX everywhere. Generate it directly where a source allows; convert from SPDX (with
+  `converted_from: spdx` and a comment on what is lost) only when upstream publishes nothing else.
 - **App naming:** lowercase with hyphens (e.g., `osv-scanner`, `dependency-track-frontend`).
 
 ## Environment Variables

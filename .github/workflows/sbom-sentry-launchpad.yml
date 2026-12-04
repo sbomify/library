@@ -1,0 +1,35 @@
+# SBOM workflow for Launchpad, Sentry's mobile build analysis service
+#
+# Part of the Sentry self-hosted stack (see apps/sentry/README.md).
+# Triggers when the app config is updated.
+
+name: "SBOM: sentry-launchpad"
+
+on:
+  # Merging a version bump (or a change to this workflow) uploads the new SBOM
+  push:
+    branches:
+      - master
+    paths:
+      - 'apps/sentry-launchpad/config.yaml'
+      - '.github/workflows/sbom-sentry-launchpad.yml'
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run in dry-run mode (no upload)'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/sbom-builder.yml
+    with:
+      app: sentry-launchpad
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
+    permissions:
+      id-token: write
+      contents: read
+      attestations: write
+
