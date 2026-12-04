@@ -258,6 +258,8 @@ normalize_sbom_format() {
     local original="${file%.json}.spdx.json"
     mv "$file" "$original"
     jq -f "${SCRIPTS_DIR}/lib/spdx-to-cyclonedx.jq" "$original" > "$file"
+    jq -e '.bomFormat == "CycloneDX"' "$file" > /dev/null 2>&1 \
+        || die "$app: converting $(basename "$original") to CycloneDX produced no document"
     log_info "Converted $(jq -r '.spdxVersion' "$original") to CycloneDX $(jq -r '.specVersion' "$file")" \
         "($(jq '.components | length' "$file") components, upstream kept as $(basename "$original"))"
 }

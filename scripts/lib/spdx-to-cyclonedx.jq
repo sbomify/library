@@ -121,7 +121,8 @@ def component($generated_from):
                            | {type: "application", name: (entity | .name)}]},
       supplier: ([$doc.creationInfo.creators[]? | select(startswith("Organization:")) | org_entity]
                  | .[0]),
-      component: ($doc.packages[]? | select(.SPDXID == $root_id) | component($generated_from)),
+      # Some documents describe only themselves; they then have no metadata.component
+      component: ([$doc.packages[]? | select(.SPDXID == $root_id) | component($generated_from)] | .[0]),
       properties: [
         {name: "sbomify:conversion:source", value: ($doc.spdxVersion // "SPDX")},
         {name: "sbomify:conversion:sourceNamespace", value: ($doc.documentNamespace // "")},
