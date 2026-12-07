@@ -1,0 +1,35 @@
+# SBOM workflow for Snuba, Sentry's ClickHouse query/ingestion service
+#
+# Part of the Sentry self-hosted stack (see apps/sentry/README.md).
+# Triggers when the app config is updated.
+
+name: "SBOM: sentry-snuba"
+
+on:
+  # Merging a version bump (or a change to this workflow) uploads the new SBOM
+  push:
+    branches:
+      - master
+    paths:
+      - 'apps/sentry-snuba/config.yaml'
+      - '.github/workflows/sbom-sentry-snuba.yml'
+
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run in dry-run mode (no upload)'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/sbom-builder.yml
+    with:
+      app: sentry-snuba
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
+    permissions:
+      id-token: write
+      contents: read
+      attestations: write
+

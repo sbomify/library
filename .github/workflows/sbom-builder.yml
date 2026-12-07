@@ -32,6 +32,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # sbomify-action keeps intermediate step_*.json files in the workspace and
+      # reads back any it finds, so a stray one would replace the SBOM being built
+      - name: Check for stray sbomify-action step files
+        run: |
+          if compgen -G 'step_*.json' > /dev/null; then
+            echo "::error::step_*.json in the workspace would be read by sbomify-action: $(ls step_*.json)"
+            exit 1
+          fi
+
       - name: Cache yq
         id: tool-cache
         uses: actions/cache@v4
@@ -69,6 +78,8 @@ jobs:
           echo "component_id=$(yq -r '.sbomify.component_id // ""' "$CONFIG")" >> $GITHUB_OUTPUT
           echo "component_name=$(yq -r '.sbomify.component_name // ""' "$CONFIG")" >> $GITHUB_OUTPUT
           echo "source_type=$(yq -r '.source.type // ""' "$CONFIG")" >> $GITHUB_OUTPUT
+          echo "pinned_by=$(yq -r '.pinned_by // ""' "$CONFIG")" >> $GITHUB_OUTPUT
+          echo "format=$(yq -r '.format // "cyclonedx"' "$CONFIG")" >> $GITHUB_OUTPUT
           echo "clone=$(yq -r '.source.clone // "false"' "$CONFIG")" >> $GITHUB_OUTPUT
           LOCKFILE_PATH=$(yq -r '.source.lockfile // ""' "$CONFIG")
           if [[ -n "$LOCKFILE_PATH" ]]; then
@@ -101,7 +112,7 @@ jobs:
           REGISTRY=$(yq -r '.source.registry // ""' "$CONFIG")
           REPO=$(yq -r '.source.repo // ""' "$CONFIG")
           case "$SOURCE_TYPE" in
-            docker)
+            docker|docker_scan)
               echo "purl=pkg:docker/${IMAGE}@${VERSION}" >> "$GITHUB_OUTPUT"
               echo "purl_base=pkg:docker/${IMAGE}" >> "$GITHUB_OUTPUT"
               ;;
@@ -162,6 +173,7 @@ jobs:
         id: digest
         if: >-
           steps.config.outputs.source_type == 'docker'
+          || steps.config.outputs.source_type == 'docker_scan'
           || steps.config.outputs.source_type == 'chainguard'
         run: |
           if [[ ! -f image-digest.txt ]]; then
@@ -173,13 +185,20 @@ jobs:
           echo "image_digest_safe=${digest//:/-}" >> "$GITHUB_OUTPUT"
           purl_base="${{ steps.config.outputs.purl_base }}"
           echo "component_purl=${purl_base}@${digest}" >> "$GITHUB_OUTPUT"
+          if [[ -f image-ref.txt ]]; then
+            echo "image_ref=$(cat image-ref.txt)" >> "$GITHUB_OUTPUT"
+          fi
 
+      # sbom.spdx.json is the upstream document when fetch-sbom.sh converted it
       - name: Upload input artifact
         if: always() && hashFiles('sbom.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: sbom-${{ inputs.app }}-${{ steps.digest.outputs.image_digest_safe || steps.config.outputs.version }}
-          path: sbom.json
+          path: |
+            sbom.json
+            sbom.spdx.json
+          if-no-files-found: warn
 
       - name: Upload lockfile artifact
         if: always() && steps.config.outputs.source_type == 'lockfile'
@@ -190,7 +209,9 @@ jobs:
 
       # Phase 1: Build augmented SBOM locally (no upload)
       - name: Build SBOM (from existing SBOM)
-        if: steps.config.outputs.component_id != '' && steps.config.outputs.source_type != 'lockfile'
+        if: >-
+          steps.config.outputs.component_id != '' && steps.config.outputs.source_type != 'lockfile'
+          && steps.config.outputs.source_type != 'docker_scan'
         uses: sbomify/sbomify-action@master
         with:
           component-purl: ${{ steps.digest.outputs.component_purl || steps.config.outputs.purl }}
@@ -199,6 +220,23 @@ jobs:
           COMPONENT_NAME: ${{ steps.config.outputs.component_name }}
           COMPONENT_VERSION: ${{ steps.digest.outputs.image_digest || steps.config.outputs.version }}
           SBOM_FILE: sbom.json
+          OUTPUT_FILE: sbom-output.json
+          AUGMENT: true
+          ENRICH: true
+          UPLOAD: false
+
+      # For images without an SBOM attestation: generated from the image itself
+      - name: Build SBOM (from image)
+        if: steps.config.outputs.component_id != '' && steps.config.outputs.source_type == 'docker_scan'
+        uses: sbomify/sbomify-action@master
+        with:
+          component-purl: ${{ steps.digest.outputs.component_purl }}
+        env:
+          COMPONENT_ID: ${{ steps.config.outputs.component_id }}
+          COMPONENT_NAME: ${{ steps.config.outputs.component_name }}
+          COMPONENT_VERSION: ${{ steps.digest.outputs.image_digest }}
+          DOCKER_IMAGE: ${{ steps.digest.outputs.image_ref }}
+          SBOM_FORMAT: ${{ steps.config.outputs.format }}
           OUTPUT_FILE: sbom-output.json
           AUGMENT: true
           ENRICH: true
@@ -214,6 +252,7 @@ jobs:
           COMPONENT_NAME: ${{ steps.config.outputs.component_name }}
           COMPONENT_VERSION: ${{ steps.config.outputs.version }}
           LOCK_FILE: ${{ steps.config.outputs.lockfile_path }}
+          SBOM_FORMAT: ${{ steps.config.outputs.format }}
           OUTPUT_FILE: sbom-output.json
           AUGMENT: true
           ENRICH: true
@@ -275,10 +314,14 @@ jobs:
           UPLOAD: true
           PRODUCT_RELEASE: ${{ steps.config.outputs.product_release }}
 
+      # Skipped for pinned apps: another product's releases link their versioned
+      # releases ("Ships with"), so older SBOMs and releases must stay.
       - name: Cleanup old SBOMs and releases
         if: >-
           steps.config.outputs.component_id != '' && !inputs.dry_run
+          && steps.config.outputs.pinned_by == ''
           && (steps.config.outputs.source_type == 'docker'
+              || steps.config.outputs.source_type == 'docker_scan'
               || steps.config.outputs.source_type == 'chainguard')
         run: |
           source scripts/lib/common.sh
